@@ -55,5 +55,11 @@
     enable = true;
     useRoutingFeatures = "server";
     authKeyFile = config.age.secrets.tailscale.path;
+    # Tagged identity so this host is not covered by the `src: <user>` grants
+    # that give user-owned devices the whole tailnet. tag:servers has no grants,
+    # so a compromise here cannot reach other devices; inbound is limited to
+    # the svc:immich grant. Separate from tag:services, which is the identity
+    # of the Service itself.
+    extraUpFlags = [ "--advertise-tags=tag:servers" ];
   };
 }

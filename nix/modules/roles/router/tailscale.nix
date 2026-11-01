@@ -21,7 +21,11 @@ in
     enable = true;
     useRoutingFeatures = "server";
     authKeyFile = config.router.tailscale.authKeyFile;
-    extraUpFlags = tailscaleFlags;
+    # Tagged identity so this router is not covered by the `src: <user>` grants
+    # that give user-owned devices the whole tailnet. tag:servers has no grants.
+    # Only set at login, hence up-only: `tailscale set` cannot change tags on a
+    # running node.
+    extraUpFlags = tailscaleFlags ++ [ "--advertise-tags=tag:servers" ];
     extraSetFlags = tailscaleFlags;
   };
 }
