@@ -102,6 +102,10 @@ in
         TS_EXTRA_ARGS = "--exit-node=100.112.15.102 --accept-routes --accept-dns --exit-node-allow-lan-access --advertise-tags=tag:egress";
         TS_HOSTNAME = "plex-proxy";
         TS_AUTH_ONCE = "false";
+        # The image ships iptables-legacy, but this kernel has CONFIG_IP_NF_FILTER
+        # unset, so there is no ip_tables at all and the container cannot load
+        # modules anyway. nftables goes through netlink and matches the host.
+        TS_DEBUG_FIREWALL_MODE = "nftables";
         TS_USERSPACE = "false";
       };
       volumes = [ "/data/containers/tailscale/var/lib/tailscale:/var/lib/tailscale" ];

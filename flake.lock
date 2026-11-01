@@ -397,11 +397,11 @@
     "secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1793558923,
-        "narHash": "sha256-DdTbCDScEbuEUVgbg+MJ5RwfImxdWltErADF3WAt7z8=",
+        "lastModified": 1793560688,
+        "narHash": "sha256-96tN7ylUURVk9AvXNe4ti6ZapUSWMvZa7HS3E87Igtc=",
         "ref": "refs/heads/main",
-        "rev": "dda98f878da2744168c905fe3ba6c464570acb5e",
-        "revCount": 41,
+        "rev": "40ec293f0005eed776e553fc6d96b321720b7f3b",
+        "revCount": 42,
         "type": "git",
         "url": "ssh://git@github.com/pecigonzalo/nix-ocean-secrets"
       },
