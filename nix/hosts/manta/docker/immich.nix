@@ -3,9 +3,19 @@
 # Tailnet only: the server publishes on loopback and `tailscale serve` fronts it
 # with a tailnet certificate. Docker published ports bypass the NixOS firewall,
 # so publishing on 0.0.0.0 would put Immich on the internet. Port 443 is already
-# bound by Traefik on 0.0.0.0, so serve listens on 8443.
+# bound by Traefik on 0.0.0.0, so the classic serve entry uses 8443.
 #
-# URL: https://manta.<tailnet>.ts.net:8443
+# URLs:
+#   https://immich.<tailnet>.ts.net      Service VIP, no port. Needs the Service
+#                                        defined and this host approved in the
+#                                        admin console before it resolves.
+#   https://<node>.<tailnet>.ts.net:8443 classic host serve, kept until the
+#                                        Service URL is verified.
+#
+# This drives the CLI instead of `services.tailscale.serve`: the config-file
+# method can only emit plain-HTTP endpoints (it produces "TCP": {"443":
+# {"HTTP": true}}), and only `--https` provisions the tailnet certificate. The
+# Tailscale docs recommend the CLI method for the same reason.
 #
 # No LUKS on purpose: the volume would have to be unlocked at boot, so it would
 # sit mounted anyway and add nothing against a compromised host. The isolation
@@ -21,6 +31,7 @@ let
   dataDir = "/data/containers/immich";
   httpPort = 2283;
   tailnetPort = 8443;
+  servicePort = 443;
   # An env file with both keys rather than *_FILE: it contains
   # DB_PASSWORD=... and POSTGRES_PASSWORD=..., the same value twice, so neither
   # image has to interpret a trailing newline.
@@ -105,8 +116,13 @@ in
   systemd.services.docker-immich-server.unitConfig.RequiresMountsFor = [ dataDir ];
   systemd.services.docker-immich-db.unitConfig.RequiresMountsFor = [ dataDir ];
 
-  # tailscale serve terminates TLS with the tailnet certificate and proxies to
+  # `tailscale serve` terminates TLS with the tailnet certificate and proxies to
   # the loopback port, so nothing listens on the public interfaces.
+  #
+  # tailscaled is Type=notify but reports readiness before the backend reaches
+  # Running, so ordering alone still lets `tailscale serve` fail on boot with
+  # "unexpected state: NoState". Wait for the backend, and retry in case the
+  # tailnet comes up after the wait window.
   systemd.services.immich-tailnet = {
     description = "Expose Immich on the tailnet with tailscale serve";
     wantedBy = [ "multi-user.target" ];
@@ -115,10 +131,29 @@ in
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
+      Restart = "on-failure";
+      RestartSec = 10;
     };
     script = ''
-      ${config.services.tailscale.package}/bin/tailscale serve --bg --https=${toString tailnetPort} http://127.0.0.1:${toString httpPort}
+      set -eu
+      ts=${config.services.tailscale.package}/bin/tailscale
+      for _ in $(${pkgs.coreutils}/bin/seq 1 30); do
+        if $ts status --json | ${pkgs.gnugrep}/bin/grep -q '"BackendState": "Running"'; then
+          break
+        fi
+        ${pkgs.coreutils}/bin/sleep 2
+      done
+      # Service VIP on 443, with a cert for immich.<tailnet>.ts.net.
+      # `--https` refuses to replace a plain-HTTP endpoint on the same port, so
+      # drop stale config for the service first (the config-file method leaves
+      # one behind as "HTTP": true).
+      $ts serve clear svc:immich >/dev/null 2>&1 || true
+      $ts serve --service=svc:immich --https=${toString servicePort} http://127.0.0.1:${toString httpPort}
+      # Classic entry on the node's own name, until the Service is verified.
+      $ts serve --bg --https=${toString tailnetPort} http://127.0.0.1:${toString httpPort}
     '';
   };
+
+  # Opens 8443 on tailscale0 for the classic serve entry above.
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ tailnetPort ];
 }
