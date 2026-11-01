@@ -65,7 +65,8 @@
     # that give user-owned devices the whole tailnet. tag:servers has no grants,
     # so a compromise here cannot reach other devices; inbound is limited to
     # the svc:immich grant. Separate from tag:services, which is the identity
-    # of the Service itself.
-    extraUpFlags = [ "--advertise-tags=tag:servers" ];
+    # of the Service itself. tag:exit is a label only: it does not gate exit
+    # node use, which is controlled by the autogroup:internet grant.
+    extraUpFlags = [ "--advertise-tags=tag:servers,tag:exit" ];
   };
 }
