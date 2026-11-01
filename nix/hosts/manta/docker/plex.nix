@@ -99,7 +99,7 @@ in
       environment = {
         TS_STATE_DIR = "/var/lib/tailscale";
         TS_SOCKET = "/var/run/tailscale/tailscaled.sock";
-        TS_EXTRA_ARGS = "--exit-node=100.112.15.102 --accept-routes --accept-dns --exit-node-allow-lan-access";
+        TS_EXTRA_ARGS = "--exit-node=100.112.15.102 --accept-routes --accept-dns --exit-node-allow-lan-access --advertise-tags=tag:egress";
         TS_HOSTNAME = "plex-proxy";
         TS_AUTH_ONCE = "true";
         TS_USERSPACE = "false";
