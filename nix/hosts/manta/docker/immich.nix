@@ -3,14 +3,10 @@
 # Tailnet only: the server publishes on loopback and `tailscale serve` fronts it
 # with a tailnet certificate. Docker published ports bypass the NixOS firewall,
 # so publishing on 0.0.0.0 would put Immich on the internet. Port 443 is already
-# bound by Traefik on 0.0.0.0, so the classic serve entry uses 8443.
+# bound by Traefik on 0.0.0.0, so this uses the Service VIP instead of a port on
+# the node's own address.
 #
-# URLs:
-#   https://immich.<tailnet>.ts.net      Service VIP, no port. Needs the Service
-#                                        defined and this host approved in the
-#                                        admin console before it resolves.
-#   https://<node>.<tailnet>.ts.net:8443 classic host serve, kept until the
-#                                        Service URL is verified.
+# URL: https://immich.<tailnet>.ts.net
 #
 # This drives the CLI instead of `services.tailscale.serve`: the config-file
 # method can only emit plain-HTTP endpoints (it produces "TCP": {"443":
@@ -32,7 +28,6 @@
 let
   dataDir = "/data/containers/immich";
   httpPort = 2283;
-  tailnetPort = 8443;
   servicePort = 443;
   # An env file with both keys rather than *_FILE: it contains
   # DB_PASSWORD=... and POSTGRES_PASSWORD=..., the same value twice, so neither
@@ -151,11 +146,6 @@ in
       # one behind as "HTTP": true).
       $ts serve clear svc:immich >/dev/null 2>&1 || true
       $ts serve --service=svc:immich --https=${toString servicePort} http://127.0.0.1:${toString httpPort}
-      # Classic entry on the node's own name, until the Service is verified.
-      $ts serve --bg --https=${toString tailnetPort} http://127.0.0.1:${toString httpPort}
     '';
   };
-
-  # Opens 8443 on tailscale0 for the classic serve entry above.
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ tailnetPort ];
 }
