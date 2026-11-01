@@ -15,7 +15,9 @@
 # This drives the CLI instead of `services.tailscale.serve`: the config-file
 # method can only emit plain-HTTP endpoints (it produces "TCP": {"443":
 # {"HTTP": true}}), and only `--https` provisions the tailnet certificate. The
-# Tailscale docs recommend the CLI method for the same reason.
+# Tailscale docs recommend the CLI method for the same reason. Tracked upstream
+# in NixOS/nixpkgs#530174 and, at the root, tailscale/tailscale#18381; drop this
+# unit for the module once those land.
 #
 # No LUKS on purpose: the volume would have to be unlocked at boot, so it would
 # sit mounted anyway and add nothing against a compromised host. The isolation
