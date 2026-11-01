@@ -5,7 +5,8 @@
   ...
 }:
 let
-  tailscaleFlags =
+  # Flags `tailscale set` can apply to a running node, so they go in both lists.
+  commonFlags =
     [
       "--advertise-exit-node"
       "--accept-dns=false"
@@ -13,6 +14,9 @@ let
     ++ lib.optional (
       config.router.tailscale.routes != [ ]
     ) "--advertise-routes=${lib.concatStringsSep "," config.router.tailscale.routes}";
+  # Tags are only accepted at login: `tailscale set` cannot change them, so they
+  # stay out of extraSetFlags.
+  tagFlags = [ "--advertise-tags=tag:servers" ];
 in
 {
   environment.systemPackages = [ pkgs.tailscale ];
@@ -23,9 +27,7 @@ in
     authKeyFile = config.router.tailscale.authKeyFile;
     # Tagged identity so this router is not covered by the `src: <user>` grants
     # that give user-owned devices the whole tailnet. tag:servers has no grants.
-    # Only set at login, hence up-only: `tailscale set` cannot change tags on a
-    # running node.
-    extraUpFlags = tailscaleFlags ++ [ "--advertise-tags=tag:servers" ];
-    extraSetFlags = tailscaleFlags;
+    extraSetFlags = commonFlags;
+    extraUpFlags = commonFlags ++ tagFlags;
   };
 }

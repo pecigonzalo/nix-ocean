@@ -1,4 +1,14 @@
 { config, ... }:
+let
+  # Flags `tailscale set` can apply to a running node, so they go in both lists.
+  commonFlags = [
+    "--advertise-exit-node"
+    "--accept-dns=false"
+  ];
+  # Tags are only accepted at login: `tailscale set` cannot change them, so they
+  # stay out of extraSetFlags.
+  tagFlags = [ "--advertise-tags=tag:servers" ];
+in
 {
   systemd.network = {
     enable = true;
@@ -32,12 +42,8 @@
     useDHCP = false;
     search = [ "hydra-micro.ts.net" ];
     nameservers = [
-      # MagicDNS first, with a public fallback: tailscaled manages
-      # /etc/resolv.conf while it is Running, and the saved original is what
-      # gets restored when it is not. Without the fallback a NeedsLogin backend
-      # leaves the host unable to resolve anything, including the fetch needed
-      # to fix it.
-      "100.100.100.100"
+      # Public DNS, not MagicDNS: as a tagged leaf this host cannot reach the
+      # tailnet's nameserver, and tailscaled is told not to manage DNS at all.
       "1.1.1.1"
     ];
     firewall = {
@@ -66,11 +72,7 @@
     # so a compromise here cannot reach other devices; inbound is limited to
     # the svc:immich grant. Separate from tag:services, which is the identity
     # of the Service itself.
-    extraUpFlags = [
-      "--advertise-tags=tag:servers"
-      "--advertise-exit-node"
-    ];
-    # `tailscale set` can flip the exit node advertisement without a re-auth.
-    extraSetFlags = [ "--advertise-exit-node" ];
+    extraSetFlags = commonFlags;
+    extraUpFlags = commonFlags ++ tagFlags;
   };
 }
