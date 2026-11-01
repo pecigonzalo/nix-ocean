@@ -32,7 +32,13 @@
     useDHCP = false;
     search = [ "hydra-micro.ts.net" ];
     nameservers = [
+      # MagicDNS first, with a public fallback: tailscaled manages
+      # /etc/resolv.conf while it is Running, and the saved original is what
+      # gets restored when it is not. Without the fallback a NeedsLogin backend
+      # leaves the host unable to resolve anything, including the fetch needed
+      # to fix it.
       "100.100.100.100"
+      "1.1.1.1"
     ];
     firewall = {
       logRefusedConnections = false;
