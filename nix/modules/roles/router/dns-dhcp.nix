@@ -71,7 +71,14 @@ in
 
         services.tailscale = {
           enable = true;
-          extraUpFlags = [ "--accept-dns=false" ];
+          # Tagged so this container is not covered by the `src: <user>` grants
+          # that give user-owned devices the whole tailnet. Members reach it on
+          # 53 through an explicit grant; the tag is login-only, so it lives in
+          # extraUpFlags and not in extraSetFlags.
+          extraUpFlags = [
+            "--accept-dns=false"
+            "--advertise-tags=tag:dns"
+          ];
           extraSetFlags = [ "--accept-dns=false" ];
           authKeyFile = "/run/agenix/tailscale";
         };
