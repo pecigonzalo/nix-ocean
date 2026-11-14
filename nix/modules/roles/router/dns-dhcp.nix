@@ -121,7 +121,9 @@ in
           openFirewall = true;
           port = 80;
           allowDHCP = true;
-          mutableSettings = false;
+          # Keep web console changes across restarts. Settings declared here
+          # still overwrite the runtime config on every rebuild.
+          mutableSettings = true;
           settings = {
             dns = {
               # Serve DNS on IPv4 and IPv6 so clients that received this
