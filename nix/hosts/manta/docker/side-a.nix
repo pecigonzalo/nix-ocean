@@ -53,6 +53,11 @@ let
   systemctl = "${config.systemd.package}/bin/systemctl";
 
   hardening = [ "--security-opt=no-new-privileges:true" ];
+
+  # The app containers run as non-root and listen above 1024, so the default
+  # capability set is pure surface. The database keeps it: its upstream entrypoint
+  # starts as root to chown its data directory before dropping to postgres.
+  unprivileged = hardening ++ [ "--cap-drop=ALL" ];
 in
 {
   systemd.tmpfiles.rules = [
@@ -64,9 +69,13 @@ in
       image = "docker.io/library/postgres:16-alpine";
       volumes = [ "${dataDir}/postgres:/var/lib/postgresql/data" ];
       environmentFiles = [ envFile ];
-      networks = [ "side-a" ];
+      # Its own network, shared only with the API, so a compromised web container
+      # cannot reach the database at all.
+      networks = [ "side-a-db" ];
       extraOptions = hardening ++ [
         "--memory=1G"
+        "--cpus=2"
+        "--pids-limit=100"
         # The dev compose calls this database "postgres". Keeping the alias means
         # DATABASE_URL works whichever of the two names it was written with.
         "--network-alias=postgres"
@@ -78,9 +87,19 @@ in
       dependsOn = [ "side-a-db" ];
       environmentFiles = [ envFile ];
       environment = publicEnv;
-      networks = [ "side-a" ];
-      extraOptions = hardening ++ [
+      # side-a first, so --network-alias below lands on the network web is on.
+      networks = [
+        "side-a"
+        "side-a-db"
+      ];
+      extraOptions = unprivileged ++ [
         "--memory=512M"
+        "--cpus=1"
+        "--pids-limit=200"
+        # Nothing in the API writes to disk: bytecode is off and the only
+        # scratch space it could want is /tmp.
+        "--read-only"
+        "--tmpfs=/tmp:size=32m"
         # next.config.ts bakes this name into the /api rewrite at build time.
         "--network-alias=api"
       ];
@@ -91,7 +110,16 @@ in
       dependsOn = [ "side-a-api" ];
       networks = [ "side-a" ];
       ports = [ "127.0.0.1:${toString httpPort}:3000" ];
-      extraOptions = hardening ++ [ "--memory=512M" ];
+      extraOptions = unprivileged ++ [
+        "--memory=512M"
+        "--cpus=1"
+        "--pids-limit=200"
+        # The Next server writes its incremental cache under .next/cache. A tmpfs
+        # there keeps the image filesystem read-only without breaking it.
+        "--read-only"
+        "--tmpfs=/app/.next/cache:size=64m"
+        "--tmpfs=/tmp:size=64m"
+      ];
     };
   };
 
@@ -151,7 +179,7 @@ in
         done
 
         ${docker} run --rm \
-          --network side-a \
+          --network side-a-db \
           --env-file ${envFile} \
           --env-file ${publicEnvFile} \
           ${images.api} \
