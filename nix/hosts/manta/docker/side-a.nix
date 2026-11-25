@@ -32,8 +32,8 @@ let
   hookPort = 9000;
 
   images = {
-    api = "ghcr.io/pecigonzalo/side-a-api:latest";
-    web = "ghcr.io/pecigonzalo/side-a-web:latest";
+    api = "ghcr.io/stillpoch84/side-a-api:latest";
+    web = "ghcr.io/stillpoch84/side-a-web:latest";
   };
 
   # Not secret, so it lives here where it is reviewable. The database
