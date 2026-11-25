@@ -133,6 +133,7 @@ in
     ./traefik.nix
     ./plex.nix
     ./immich.nix
+    ./side-a.nix
     ./socket-proxy.nix
     ./bazarr.nix
     ./radarr.nix

@@ -41,6 +41,8 @@
   age.secrets.grafana-prometheus-token.owner = "prometheus";
   age.secrets.immich-db-password.file = "${secrets}/immich-db-password.age";
   age.secrets.plex-claim.file = "${secrets}/plex-claim.age";
+  age.secrets.side-a-env.file = "${secrets}/side-a-env.age";
+  age.secrets.side-a-ghcr-token.file = "${secrets}/side-a-ghcr-token.age";
   age.secrets.tailscale-proxy.file = "${secrets}/tailscale-proxy.age";
   age.secrets.tailscale.file = "${secrets}/tailscale.age";
   age.secrets.wealthfolio.file = "${secrets}/wealthfolio.age";
