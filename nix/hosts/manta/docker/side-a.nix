@@ -42,6 +42,7 @@ let
     ENVIRONMENT = "production";
     COOKIE_SECURE = "true";
     WEB_ORIGIN = "https://side-a.hydra-micro.ts.net";
+    COVER_ART_DISPLAY_ENABLED = "true";
   };
   publicEnvFile = pkgs.writeText "side-a.env" (
     lib.concatStringsSep "\n" (lib.mapAttrsToList (k: v: "${k}=${v}") publicEnv) + "\n"
