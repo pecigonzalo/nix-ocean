@@ -70,7 +70,7 @@
 
       };
 
-      # Common modules for a host (used by both NixOS and Colmena)
+      # Modules every host gets, plus its per-host modules and agenix
       hostModules =
         name: cfg:
         (cfg.modules or [ ])
