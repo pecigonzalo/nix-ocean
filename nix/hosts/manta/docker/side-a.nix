@@ -63,6 +63,8 @@ in
 {
   systemd.tmpfiles.rules = [
     "d ${dataDir} 0755 root root -"
+    # The API image runs as uid 10001 and cannot chown this itself.
+    "d ${dataDir}/covers 0755 10001 10001 -"
   ];
 
   virtualisation.oci-containers.containers = {
@@ -87,7 +89,14 @@ in
       image = images.api;
       dependsOn = [ "side-a-db" ];
       environmentFiles = [ envFile ];
-      environment = publicEnv;
+      # Kept off publicEnv, which the migration unit also reads and has no
+      # use for. The cache prunes by age, never by size, so the cap is the
+      # only thing keeping it from filling the host.
+      environment = publicEnv // {
+        COVER_ART_IMAGE_CACHE_DIR = "/var/cache/side-a/covers";
+        COVER_ART_IMAGE_CACHE_MAX_BYTES = "268435456";
+      };
+      volumes = [ "${dataDir}/covers:/var/cache/side-a/covers" ];
       # side-a first, so --network-alias below lands on the network web is on.
       networks = [
         "side-a"
@@ -97,8 +106,8 @@ in
         "--memory=512M"
         "--cpus=1"
         "--pids-limit=200"
-        # Nothing in the API writes to disk: bytecode is off and the only
-        # scratch space it could want is /tmp.
+        # The API writes only to the cover cache mount above. Bytecode is off
+        # and the only other scratch space it could want is /tmp.
         "--read-only"
         "--tmpfs=/tmp:size=32m"
         # next.config.ts bakes this name into the /api rewrite at build time.
