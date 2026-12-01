@@ -63,8 +63,6 @@ in
 {
   systemd.tmpfiles.rules = [
     "d ${dataDir} 0755 root root -"
-    # The API image runs as uid 10001 and cannot chown this itself.
-    "d ${dataDir}/covers 0755 10001 10001 -"
   ];
 
   virtualisation.oci-containers.containers = {
@@ -90,13 +88,14 @@ in
       dependsOn = [ "side-a-db" ];
       environmentFiles = [ envFile ];
       # Kept off publicEnv, which the migration unit also reads and has no
-      # use for. The cache prunes by age, never by size, so the cap is the
-      # only thing keeping it from filling the host.
+      # use for. One mounted directory holds everything the API writes, the
+      # way ${dataDir}/postgres holds everything the database writes.
       environment = publicEnv // {
-        COVER_ART_IMAGE_CACHE_DIR = "/var/cache/side-a/covers";
+        COVER_ART_IMAGE_CACHE_DIR = "/var/lib/side-a/covers";
         COVER_ART_IMAGE_CACHE_MAX_BYTES = "268435456";
+        AVATAR_STORAGE_DIR = "/var/lib/side-a/avatars";
       };
-      volumes = [ "${dataDir}/covers:/var/cache/side-a/covers" ];
+      volumes = [ "${dataDir}/api:/var/lib/side-a" ];
       # side-a first, so --network-alias below lands on the network web is on.
       networks = [
         "side-a"
@@ -306,6 +305,21 @@ in
     docker-side-a-api = {
       requires = [ "side-a-migrate.service" ];
       after = [ "side-a-migrate.service" ];
+      # The mounted root lives on the array, so the mount has to be up before
+      # the directory below is created or fixed.
+      unitConfig.RequiresMountsFor = [ dataDir ];
+      # Docker creates a missing bind source as root, and tmpfiles cannot be
+      # pointed at this path: /data/containers belongs to another user, so its
+      # safety check refuses the transition. The unit owns the directory
+      # instead, and install -d fixes an existing one as well as creating it.
+      # Only the root is made here. The API creates covers/ and avatars/ inside
+      # it on first use, so a new writable path needs no unit change.
+      # Postgres is not included on purpose: its entrypoint starts as root and
+      # chowns its own data directory before dropping privileges.
+      preStart = lib.mkBefore ''
+        ${pkgs.coreutils}/bin/install -d -m 0755 -o root -g root ${dataDir}
+        ${pkgs.coreutils}/bin/install -d -m 0750 -o 10001 -g 10001 ${dataDir}/api
+      '';
     };
 
     "docker-side-a-db".unitConfig.RequiresMountsFor = [ dataDir ];
