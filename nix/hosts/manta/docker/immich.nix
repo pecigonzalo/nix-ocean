@@ -27,6 +27,9 @@
 }:
 let
   dataDir = "/data/containers/immich";
+  # Model cache sits next to the other Immich state but outside `library`,
+  # which is the only directory the server mounts.
+  cacheDir = "/data/containers/immich-cache";
   httpPort = 2283;
   servicePort = 443;
   # An env file with both keys rather than *_FILE: it contains
@@ -43,6 +46,11 @@ in
   # The container images are the source of truth for the app; the release tag
   # floats on purpose since Immich expects to be kept current and migrates its
   # database on start. Downgrades are not supported.
+  #
+  # `pull = "always"`: the tags above move, and the NixOS module's `newer`
+  # option is not accepted by `docker run` (docker rejects it with "must be one
+  # of always, missing or never"), so following the tag costs a layer check per
+  # start. A tag move, including a major release, upgrades on the next restart.
   virtualisation.oci-containers.containers = {
     immich-redis = {
       image = "docker.io/valkey/valkey:9";
@@ -81,7 +89,7 @@ in
         # i7-3770 is x86-64-v2 with four cores, so do not fan out.
         MACHINE_LEARNING_WORKERS = "1";
       };
-      volumes = [ "/data/containers/immich-cache:/cache" ];
+      volumes = [ "${cacheDir}:/cache" ];
       extraOptions = hardening ++ [ "--memory=6G" ];
       networks = [ "immich" ];
     };
@@ -104,14 +112,34 @@ in
       environmentFiles = [ dbEnv ];
       ports = [ "127.0.0.1:${toString httpPort}:${toString httpPort}" ];
       volumes = [ "${dataDir}/library:/data" ];
-      extraOptions = hardening ++ [ "--memory=4G" ];
+      # Hardware transcoding needs both nodes: VA-API opens renderD128 for the
+      # codec work and card0 for the legacy QSV/VA display path. Same set as Plex
+      # on this host.
+      #
+      # The acceleration mode itself lives in the Immich admin config, not here
+      # (v3 has no config file/API for it). What this GPU can do on Ivy Bridge,
+      # measured inside this image:
+      #   vaapi h264 encode -> ok      (i965, the only driver that supports Gen7)
+      #   vaapi hevc/av1 encode -> EINVAL, no such encoder on HD 4000
+      #   qsv init -> fails, jellyfin-ffmpeg drives QSV through oneVPL/iHD,
+      #               which starts at Broadwell
+      # So: accel = vaapi, targetVideoCodec = h264, hardware decoding off. QSV and
+      # the VP9/AV1/HEVC targets cannot work here and just queue failed jobs.
+      extraOptions = hardening ++ [
+        "--device=/dev/dri/renderD128:/dev/dri/renderD128"
+        "--device=/dev/dri/card0:/dev/dri/card0"
+        "--memory=4G"
+      ];
       networks = [ "immich" ];
     };
   };
 
   # /data is on the array, make sure it is up before anything writes under it.
+  # Machine learning is easy to forget: with the mount late, it writes the model
+  # cache to the root filesystem and re-downloads it after the next reboot.
   systemd.services.docker-immich-server.unitConfig.RequiresMountsFor = [ dataDir ];
   systemd.services.docker-immich-db.unitConfig.RequiresMountsFor = [ dataDir ];
+  systemd.services.docker-immich-machine-learning.unitConfig.RequiresMountsFor = [ cacheDir ];
 
   # `tailscale serve` terminates TLS with the tailnet certificate and proxies to
   # the loopback port, so nothing listens on the public interfaces.
@@ -123,8 +151,14 @@ in
   systemd.services.immich-tailnet = {
     description = "Expose Immich on the tailnet with tailscale serve";
     wantedBy = [ "multi-user.target" ];
-    wants = [ "tailscaled.service" ];
-    after = [ "tailscaled.service" ];
+    wants = [
+      "tailscaled.service"
+      "docker-immich-server.service"
+    ];
+    after = [
+      "tailscaled.service"
+      "docker-immich-server.service"
+    ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
