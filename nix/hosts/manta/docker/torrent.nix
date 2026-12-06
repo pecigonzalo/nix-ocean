@@ -1,4 +1,9 @@
-{ proxied, config, ... }:
+{
+  lowPriority,
+  proxied,
+  config,
+  ...
+}:
 let
   torrentPort = 51850;
   torrentPortString = toString torrentPort;
@@ -25,7 +30,7 @@ in
           DOCKER_MODS = "arafatamim/linuxserver-io-mod-vuetorrent";
           WEBUI_PORT = "8080";
         };
-        extraOptions = [
+        extraOptions = lowPriority ++ [
           "--memory=2G"
         ];
         volumes = [

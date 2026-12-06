@@ -1,4 +1,9 @@
-{ proxied, config, ... }:
+{
+  lowPriority,
+  proxied,
+  config,
+  ...
+}:
 {
   virtualisation.oci-containers.containers = {
     radarr = proxied {
@@ -14,7 +19,7 @@
           "/data/containers/radarr/config:/config"
           "/data/media:/media"
         ];
-        extraOptions = [
+        extraOptions = lowPriority ++ [
           "--memory=512M"
         ];
       };

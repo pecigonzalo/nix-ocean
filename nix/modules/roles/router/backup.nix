@@ -162,6 +162,10 @@ in
       hostBridge = "br-lan";
       privateNetwork = true;
       memoryLimit = "512M";
+      # Hashing and syncing the backup set is batch work: it should give way to
+      # the router's own forwarding, DNS and Home Assistant.
+      cpuWeight = 50;
+      ioWeight = 50;
 
       bindMounts."/var/lib/syncthing" = {
         hostPath = cfg.syncthing.dataDir;
@@ -234,6 +238,16 @@ in
       exclude = cfg.restic.exclude;
       pruneOpts = cfg.restic.pruneOpts;
       timerConfig = cfg.restic.timerConfig;
+    };
+
+    # Restic reads the backup set end to end and uploads it, so it runs below
+    # everything interactive. `IOWeight` is the one that matters here; restic is
+    # the only workload that walks the whole dataset.
+    systemd.services = lib.mkIf cfg.restic.enable {
+      "restic-backups-syncthing".serviceConfig = {
+        CPUWeight = 50;
+        IOWeight = 50;
+      };
     };
   };
 }

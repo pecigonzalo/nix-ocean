@@ -63,6 +63,19 @@ let
       labels = (container.labels or { }) // routeLabels;
     };
 
+  # Docker flags for containers that do batch work: Immich's ML queue,
+  # Sonarr/Radarr media analysis and qBittorrent hashing/rechecks compete with
+  # the Immich UI and Plex for four cores and two spindles.
+  #
+  # These are cgroup weights, not ceilings. A batch container on its own still
+  # gets every idle core; it only shrinks when something interactive wants one.
+  # Docker's defaults are 1024 (CPU) and 500 (IO), so this is a quarter of the
+  # CPU share and a fifth of the IO share.
+  lowPriority = [
+    "--cpu-shares=256"
+    "--blkio-weight=100"
+  ];
+
   docker = "${pkgs.docker}/bin/docker";
 
   dockerNetworks = lib.unique (
@@ -127,6 +140,7 @@ in
   }) config.virtualisation.oci-containers.containers;
   _module.args = {
     proxied = proxied;
+    lowPriority = lowPriority;
   };
   imports = [
     ./authelia.nix

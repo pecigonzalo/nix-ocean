@@ -22,6 +22,7 @@
 # and backups that leave the box.
 {
   config,
+  lowPriority,
   pkgs,
   ...
 }:
@@ -80,6 +81,8 @@ in
       networks = [ "immich" ];
     };
 
+    # Inference is batch work: it runs behind the UI instead of competing with
+    # it, and yields disk time to the library reads and Plex.
     immich-machine-learning = {
       image = "ghcr.io/immich-app/immich-machine-learning:release";
       pull = "always";
@@ -90,7 +93,7 @@ in
         MACHINE_LEARNING_WORKERS = "1";
       };
       volumes = [ "${cacheDir}:/cache" ];
-      extraOptions = hardening ++ [ "--memory=6G" ];
+      extraOptions = hardening ++ lowPriority ++ [ "--memory=6G" ];
       networks = [ "immich" ];
     };
 

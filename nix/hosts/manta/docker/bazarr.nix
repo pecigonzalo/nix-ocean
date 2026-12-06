@@ -1,4 +1,9 @@
-{ config, proxied, ... }:
+{
+  config,
+  lowPriority,
+  proxied,
+  ...
+}:
 {
   virtualisation.oci-containers.containers = {
     bazarr = proxied {
@@ -15,7 +20,7 @@
           "/data/containers/bazarr/config:/config"
           "/data/media:/media"
         ];
-        extraOptions = [
+        extraOptions = lowPriority ++ [
           "--memory=256M"
         ];
       };
