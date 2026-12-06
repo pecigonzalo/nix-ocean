@@ -42,8 +42,12 @@
     "net.netfilter.nf_conntrack_generic_timeout" = 60;
     "net.netfilter.nf_conntrack_max" = 1048576;
     "net.netfilter.nf_conntrack_tcp_timeout_established" = 1800;
-    "vm.dirty_background_ratio" = 10;
-    "vm.dirty_ratio" = 15;
+    # Ratios of 10% and 15% on 32GB allow 3.2GB of background writeback and
+    # 4.8GB of dirty pages before a stall, which on spinning disks shows up as
+    # latency in Plex and Immich and as lost work after a crash. Absolute
+    # limits instead; the kernel ignores the ratio once the byte limit is set.
+    "vm.dirty_background_bytes" = 134217728;
+    "vm.dirty_bytes" = 536870912;
     "vm.swappiness" = 10;
   };
 }
