@@ -28,6 +28,11 @@ in
 
   config = {
     nix = {
+      # Builds run on the host itself: the deploy tasks pass --build-host. Keep
+      # them out of the scheduler class that Plex, Immich and the router services
+      # compete in.
+      daemonCPUSchedPolicy = "batch";
+
       settings = {
         # Optimize store automatically during rebuilds
         auto-optimise-store = true;
@@ -66,7 +71,8 @@ in
         automatic = true;
         dates = nixCfg.gcSchedule;
         options = nixCfg.gcOptions;
-        # Run GC with low priority to avoid impacting system performance
+        # Only widens the window; the unit itself still runs at the default
+        # weight, see the serviceConfig below.
         randomizedDelaySec = "45min";
       };
 
@@ -75,6 +81,17 @@ in
         automatic = true;
         dates = nixCfg.optimiseSchedule;
       };
+    };
+
+    # Unlinking store paths is IO heavy and CPU light. `--optimise` already runs
+    # SCHED_IDLE and idle-class, but the class is inert unless the disk
+    # scheduler is bfq, so the cgroup weight is the part that always applies.
+    systemd.services = {
+      nix-gc.serviceConfig = {
+        CPUWeight = 50;
+        IOWeight = 50;
+      };
+      nix-optimise.serviceConfig.IOWeight = 50;
     };
 
     # Allow unfree packages (useful for firmware, drivers)
