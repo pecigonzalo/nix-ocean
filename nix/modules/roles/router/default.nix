@@ -23,15 +23,6 @@
           type = lib.types.str;
           description = "WAN interface MAC address";
         };
-        address = lib.mkOption {
-          type = lib.types.str;
-          description = "WAN static IP address";
-        };
-        prefixLength = lib.mkOption {
-          type = lib.types.int;
-          default = 24;
-          description = "WAN prefix length";
-        };
       };
       lan = {
         mac = lib.mkOption {

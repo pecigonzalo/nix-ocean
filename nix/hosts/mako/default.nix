@@ -31,8 +31,6 @@
   router = {
     wan = {
       mac = "e0:51:d8:1c:37:41";
-      address = "192.168.1.10";
-      prefixLength = 24;
     };
     lan = {
       mac = "e0:51:d8:1c:37:42";
