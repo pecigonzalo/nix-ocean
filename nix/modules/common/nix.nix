@@ -27,6 +27,16 @@ in
   };
 
   config = {
+    # Do not pin the nixpkgs sources into /etc/nix/registry.json or NIX_PATH.
+    # It is the default for flake-built systems, and it makes every generation
+    # depend on a ~200MB nixpkgs source, which then has to be uploaded to the
+    # host on every nixpkgs bump before it can build anything. `nix run
+    # nixpkgs#…` on these hosts can fetch nixpkgs itself if it is ever needed.
+    nixpkgs.flake = {
+      setFlakeRegistry = false;
+      setNixPath = false;
+    };
+
     nix = {
       # Builds run on the host itself: the deploy tasks pass --build-host. Keep
       # them out of the scheduler class that Plex, Immich and the router services
