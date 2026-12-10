@@ -15,6 +15,7 @@
     ./observability.nix
     ./speedtest.nix
     ./backup.nix
+    ./boot-gate.nix
   ];
 
   options = {

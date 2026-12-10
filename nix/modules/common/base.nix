@@ -4,6 +4,7 @@
 {
   imports = [
     ./nix.nix
+    ./boot-gate.nix
   ];
 
   config = {

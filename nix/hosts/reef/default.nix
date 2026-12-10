@@ -38,4 +38,20 @@
     enable = true;
     tokenFile = config.age.secrets.k3s-token.path;
   };
+
+  # A generation installed for the next boot only becomes permanent after
+  # `nixos-boot-confirm`, so a node that boots but cannot be reached comes
+  # back on the previous generation instead of being blessed. `task deploy`
+  # runs the confirmation as part of the deploy.
+  ocean.bootGate = {
+    enable = true;
+    confirm = true;
+    checksTimeout = 60;
+    confirmTimeout = 600;
+    checks = ''
+      lan=${config.reefNode.lan.address}
+      ip -4 -o addr | grep -q "$lan/"
+      systemctl is-active --quiet sshd
+    '';
+  };
 }
