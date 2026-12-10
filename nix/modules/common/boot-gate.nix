@@ -29,12 +29,13 @@ let
     prev_gen=""
     for link in /nix/var/nix/profiles/system-*-link; do
       if [ "$(${pkgs.coreutils}/bin/readlink -f "$link")" = "$prev" ]; then
-        prev_gen=$(${pkgs.coreutils}/bin/basename "$link" .link)
+        prev_gen=$(${pkgs.coreutils}/bin/basename "$link")
         prev_gen=''${prev_gen#system-}
+        prev_gen=''${prev_gen%-link}
         break
       fi
     done
-    if [ "''${NIXOS_ACTION:-}" = boot ]; then
+    if [ "''${NIXOS_ACTION:-}" = boot ] && [ -n "$prev_gen" ]; then
       printf 'prev_gen=%s\nprev_toplevel=%s\n' "$prev_gen" "$prev" > ${pendingMarker}
     elif [ -n "''${NIXOS_ACTION:-}" ]; then
       ${pkgs.coreutils}/bin/rm -f ${pendingMarker}

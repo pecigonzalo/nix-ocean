@@ -135,6 +135,14 @@
                   "${nixpkgs}/nixos/modules/virtualisation/qemu-vm.nix"
                 ];
               }).config.system.build.vmWithBootLoader;
+            boot-gate-vm-grub =
+              (lib.nixosSystem {
+                system = "x86_64-linux";
+                modules = [
+                  ./nix/tests/boot-gate-vm-grub.nix
+                  "${nixpkgs}/nixos/modules/virtualisation/qemu-vm.nix"
+                ];
+              }).config.system.build.vmWithBootLoader;
           };
         apps = tasksForSystem.apps;
         devShells = {
