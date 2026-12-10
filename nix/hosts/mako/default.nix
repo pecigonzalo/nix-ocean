@@ -46,10 +46,13 @@
         enable = true;
         address = "192.168.127.5";
         address6 = "fd00:1000:1000:1::5";
+        mdns.enable = true;
         dnsHosts = [
           {
             target = config.router.lan.address;
             name = "mako.home";
+            # avahi-daemon already advertises mako.local for this address.
+            mdns = false;
           }
           {
             target = config.router.services.backup.address;
@@ -74,6 +77,8 @@
           {
             target = config.router.services.thread.address;
             name = "thread.home";
+            # The thread container's own avahi already answers thread.local.
+            mdns = false;
           }
           {
             target = "192.168.127.10";

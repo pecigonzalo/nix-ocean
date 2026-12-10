@@ -5,7 +5,7 @@
   ...
 }:
 let
-  localDnsNetwork = "home";
+  localDnsNetwork = config.router.services.dns.domain;
 in
 {
   containers.dns-dhcp = {

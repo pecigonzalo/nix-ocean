@@ -7,6 +7,7 @@
     ./networking.nix
     ./tailscale.nix
     ./dns-dhcp.nix
+    ./mdns.nix
     ./unifi.nix
     ./home-assistant.nix
     ./thread.nix
@@ -96,6 +97,15 @@
               "8.8.4.4"
             ];
           };
+          domain = lib.mkOption {
+            type = lib.types.str;
+            default = "home";
+            description = ''
+              Internal DNS domain. dnsmasq appends it to DHCP leases and AdGuard
+              scopes its local upstream to it. `dnsHosts` names are absolute, so
+              they have to carry the same suffix.
+            '';
+          };
           dnsHosts = lib.mkOption {
             type = lib.types.listOf (
               lib.types.submodule {
@@ -107,6 +117,15 @@
                   target = lib.mkOption {
                     type = lib.types.str;
                     description = "Target host or IP address";
+                  };
+                  mdns = lib.mkOption {
+                    type = lib.types.bool;
+                    default = true;
+                    description = ''
+                      Also publish `<label>.local` over mDNS when `target` is a
+                      single IPv4 address. Disable for names a container already
+                      advertises itself, or that map to several addresses.
+                    '';
                   };
                 };
               }
