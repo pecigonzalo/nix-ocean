@@ -22,14 +22,44 @@ let
     overlays = [ nixos-rebuild-ng-overlay ];
   };
 
-  mkCmd = name: ''
+  # Address hosts by their LAN FQDN. Bare names only resolve through the
+  # client's search domain, which is what breaks `task` on machines that do not
+  # have `home` configured (or when the resolver's search list changes).
+  # Override per host with `hosts.<name>.sshHost` if a host needs something
+  # else, e.g. an out-of-band address.
+  sshHost = name: hosts.${name}.sshHost or "${name}.home";
+
+  mkAction = name: action: ''
     ${pkgs.nixos-rebuild-ng}/bin/nixos-rebuild \
       --flake .#${name} \
-      --target-host root@${name} \
-      --build-host root@${name} \
+      --target-host ssh-ng://root@${sshHost name} \
+      --build-host ssh-ng://root@${sshHost name} \
       --use-substitutes \
-      {{.CLI_ARGS}}
+      ${action}
   '';
+
+  mkCmd = name: mkAction name "{{.CLI_ARGS}}";
+
+  sshOpts = "-o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new";
+  sshTo = name: "ssh ${sshOpts} root@${sshHost name}";
+
+  # A safe upgrade: install the generation for the next boot, reboot, wait for
+  # the host to go down and come back, check that the booted generation is the
+  # one the profile points at, then confirm the boot gate if the host has one.
+  # Each step is a Taskfile command so the flow is visible with `task --list`.
+  upgradeCmds = name: [
+    (mkAction name "boot")
+    {
+      cmd = "${sshTo name} systemctl reboot";
+      ignore_error = true;
+    }
+    "n=0; while ${sshTo name} true 2>/dev/null; do n=$((n+1)); [ $n -gt 60 ] && { echo 'still up after 120s'; exit 1; }; sleep 2; done"
+    "n=0; until ${sshTo name} true 2>/dev/null; do n=$((n+1)); [ $n -gt 60 ] && { echo 'no ssh after 300s'; exit 1; }; sleep 5; done"
+    ''
+      test "$(${sshTo name} readlink -f /run/booted-system)" = "$(${sshTo name} readlink -f /nix/var/nix/profiles/system)"
+    ''
+    "${sshTo name} 'command -v nixos-boot-confirm > /dev/null 2>&1 && nixos-boot-confirm || true'"
+  ];
 
   taggedHosts = lib.foldl' (
     acc: hostName:
@@ -66,21 +96,33 @@ let
         cmd = "kapp app-group deploy -g cdk8s -d ./dist --yes";
       };
     }
-    # Per tag group tasks
+    # Per host deploy and upgrade tasks
+    // lib.mapAttrs (name: cfg: {
+      desc = "Switch ${name} to the current configuration";
+      cmds = [ (mkCmd name) ];
+    }) hosts
+    // lib.mapAttrs' (name: _: {
+      name = "${name}:upgrade";
+      value = {
+        desc = "Install ${name} for the next boot, reboot it and confirm the boot";
+        cmds = upgradeCmds name;
+      };
+    }) hosts
+    # Per tag group tasks: switch in parallel is fine, upgrade is serial
     // lib.mapAttrs' (tag: hostNames: {
       name = "@${tag}";
       value = {
-        desc = "Deploy configuration to all ${tag} hosts";
+        desc = "Switch all ${tag} hosts in parallel";
         deps = hostNames;
       };
     }) taggedHosts
-    # Per host tasks
-    // lib.mapAttrs (name: cfg: {
-      desc = "Deploy configuration to ${name}";
-      cmds = [
-        (mkCmd name)
-      ];
-    }) hosts;
+    // lib.mapAttrs' (tag: hostNames: {
+      name = "@${tag}:upgrade";
+      value = {
+        desc = "Upgrade all ${tag} hosts one at a time";
+        cmds = map (host: { task = "${host}:upgrade"; }) hostNames;
+      };
+    }) taggedHosts;
   };
 
   yamlFormat = pkgs.formats.yaml { };
