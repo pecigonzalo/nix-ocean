@@ -92,6 +92,21 @@
       gcOptions = "--delete-older-than 15d";
       optimiseSchedule = [ "12:20" ];
     };
+
+    # A generation installed for the next boot only stays once we can ssh in
+    # and confirm it; otherwise the previous generation comes back. grub has no
+    # boot counting, so the gate undoes the boot by reinstalling the generation
+    # that was running when the new one was installed.
+    bootGate = {
+      enable = true;
+      confirm = true;
+      checksTimeout = 60;
+      confirmTimeout = 600;
+      checks = ''
+        ip -4 -o addr | grep -q "78.46.73.81/"
+        systemctl is-active --quiet sshd
+      '';
+    };
   };
 
   environment.systemPackages = with pkgs; [
