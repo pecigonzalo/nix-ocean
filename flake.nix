@@ -49,6 +49,8 @@
           path = "manta";
           modules = [ home-manager.nixosModules.home-manager ];
           tags = [ "cloud" ];
+          # Not on the LAN, so the <name>.home default does not apply.
+          sshHost = "ssh.munin.xyz";
         };
 
         # Reef cluster nodes
