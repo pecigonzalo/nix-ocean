@@ -121,7 +121,19 @@
         };
       in
       {
-        packages = tasksForSystem.packages;
+        packages =
+          tasksForSystem.packages
+          // lib.optionalAttrs (system == "x86_64-linux") {
+            # Test-only UEFI VM for boot counting and the boot gate.
+            boot-gate-vm =
+              (lib.nixosSystem {
+                system = "x86_64-linux";
+                modules = [
+                  ./nix/tests/boot-gate-vm.nix
+                  "${nixpkgs}/nixos/modules/virtualisation/qemu-vm.nix"
+                ];
+              }).config.system.build.vmWithBootLoader;
+          };
         apps = tasksForSystem.apps;
         devShells = {
           default = pkgs.mkShellNoCC {
