@@ -10,6 +10,11 @@
   boot.kernel.sysctl = {
     "fs.file-max" = 2097152;
     "kernel.task_delayacct" = 1;
+    # Cap check, resync and reshape at 100 MB/s. Left at the 200 MB/s default,
+    # a background sync saturates four spindles and Plex and Immich stutter for
+    # as long as it runs. A full check costs about 15h at this rate, a rebuild
+    # after losing a disk about 16h.
+    "dev.raid.speed_limit_max" = 100000;
     "net.core.default_qdisc" = "fq";
     "net.core.netdev_max_backlog" = 65536;
     "net.core.optmem_max" = 2097152;

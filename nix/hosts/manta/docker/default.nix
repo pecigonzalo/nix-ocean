@@ -92,6 +92,19 @@ let
   '';
 in
 {
+  # Weekly prune of unused images and stopped containers. Images in use are
+  # never touched and volumes are left alone, because a dead volume can still
+  # hold the only copy of something. Tags float (`pull = "always"`), so pruning
+  # an image that is not running costs a re-pull, not a rollback.
+  virtualisation.docker.autoPrune = {
+    enable = true;
+    dates = "weekly";
+    flags = [
+      "--all"
+      "--filter=until=336h"
+    ];
+  };
+
   virtualisation.oci-containers.backend = "docker";
 
   # Containers reference these networks by name, so they have to exist before

@@ -11,6 +11,7 @@
     ./hardware-configuration.nix
     ./networking.nix
     ./monitoring.nix
+    ./storage.nix
     ./users
     ./docker
     ./performance.nix
@@ -21,16 +22,6 @@
   ];
 
   networking.hostName = "manta";
-
-  fileSystems."/" = {
-    device = "/dev/disk/by-uuid/e3d3f7e9-f687-4bf3-a272-fc64bf7835b2";
-    fsType = "ext4";
-  };
-
-  fileSystems."/data" = {
-    device = "/dev/disk/by-uuid/72099223-8129-47b2-b56f-7e8ed76f6024";
-    fsType = "ext4";
-  };
 
   age.secrets.authelia-jwt-secret.file = "${secrets}/authelia-jwt-secret.age";
   age.secrets.authelia-storage-key.file = "${secrets}/authelia-storage-key.age";
@@ -66,10 +57,6 @@
     };
     initrd.kernelModules = [ "i915" ];
     binfmt.emulatedSystems = [ "aarch64-linux" ];
-    swraid.mdadmConf = ''
-      HOMEHOST <ignore>
-      MAILADDR root
-    '';
     tmp = {
       cleanOnBoot = true;
       useTmpfs = true;
@@ -85,6 +72,13 @@
     ];
   };
   environment.variables.VDPAU_DRIVER = "va_gl";
+
+  # Output is shipped to Grafana Cloud by Alloy, so the local journal is only a
+  # recent-history buffer. Defaults to 10% of / capped at 4G.
+  services.journald.settings.Journal = {
+    SystemMaxUse = "2G";
+    SystemMaxFileSize = "256M";
+  };
 
   ocean = {
     nix = {

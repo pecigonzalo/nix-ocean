@@ -1,5 +1,14 @@
 { config, ... }:
 {
+  # These disks are 51k-66k power-on hours old and nothing was watching them.
+  # The module leaves mail off on its own when no MTA is configured, so smartd
+  # reports to the journal, which Alloy ships to Grafana Cloud.
+  services.smartd = {
+    enable = true;
+    autodetect = true;
+    defaults.monitored = "-a -o on -S on -n standby,q -W 4,50,55 -s (S/../.././02|L/../../1/03)";
+  };
+
   services.cadvisor = {
     enable = true;
     port = 9101;
@@ -13,6 +22,18 @@
       node = {
         enable = true;
         enabledCollectors = [ "systemd" ];
+      };
+      # SATA SMART needs raw device access; the module grants CAP_SYS_RAWIO and
+      # CAP_SYS_ADMIN and restricts devices to block-sd, so no user swap.
+      smartctl = {
+        enable = true;
+        maxInterval = "5m";
+        devices = [
+          "/dev/sda"
+          "/dev/sdb"
+          "/dev/sdc"
+          "/dev/sdd"
+        ];
       };
     };
     scrapeConfigs = [
@@ -35,6 +56,14 @@
         static_configs = [
           {
             targets = [ "127.0.0.1:${toString config.services.cadvisor.port}" ];
+          }
+        ];
+      }
+      {
+        job_name = "integrations/smartctl";
+        static_configs = [
+          {
+            targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.smartctl.port}" ];
           }
         ];
       }
