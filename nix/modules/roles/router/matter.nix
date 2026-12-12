@@ -21,12 +21,7 @@
     config =
       { pkgs-unstable, ... }:
       {
-        imports = [
-          ../../common/server-tools.nix
-          # services.matterjs-server only exists in nixpkgs-unstable; pull the
-          # module from there and override the package with the unstable build.
-          "${pkgs-unstable.path}/nixos/modules/services/home-automation/matterjs-server.nix"
-        ];
+        imports = [ ../../common/server-tools.nix ];
         system.stateVersion = "25.05";
 
         networking = {
