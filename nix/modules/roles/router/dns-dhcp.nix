@@ -119,12 +119,14 @@ in
         services.adguardhome = {
           enable = config.router.services.dns.enable;
           openFirewall = true;
-          port = 80;
           allowDHCP = true;
           # Keep web console changes across restarts. Settings declared here
           # still overwrite the runtime config on every rebuild.
           mutableSettings = true;
           settings = {
+            # The web console on the LAN address; services.adguardhome.port is
+            # deprecated in favour of this.
+            http.address = "0.0.0.0:80";
             dns = {
               # Serve DNS on IPv4 and IPv6 so clients that received this
               # resolver via IPv6 Router Advertisements (RDNSS) can reach it.
