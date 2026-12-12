@@ -73,9 +73,11 @@
         services.avahi = {
           enable = true;
           openFirewall = true;
-          ipv4 = true;
-          ipv6 = true;
-          allowInterfaces = [ "eth0" ];
+          settings.server = {
+            use-ipv4 = true;
+            use-ipv6 = true;
+            allow-interfaces = [ "eth0" ];
+          };
         };
 
         services.openthread-border-router = {
