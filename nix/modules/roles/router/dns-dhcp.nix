@@ -139,7 +139,7 @@ in
                 "[/${localDnsNetwork}/]127.0.0.1:5353"
               ]
               ++ config.router.services.dns.upstreams;
-              upstream_mode = "parallel";
+              upstream_mode = "load_balance";
 
               # Networks treated as private: PTR queries for them resolve via
               # local_ptr_upstreams instead of the public upstreams, so no rDNS
