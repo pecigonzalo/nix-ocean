@@ -95,11 +95,9 @@
 
     ipv6Prefixes = [
       {
-        ipv6PrefixConfig = {
-          Prefix = config.router.lan.ula;
-          OnLink = true;
-          AddressAutoconfiguration = true;
-        };
+        Prefix = config.router.lan.ula;
+        OnLink = true;
+        AddressAutoconfiguration = true;
       }
     ];
   };
