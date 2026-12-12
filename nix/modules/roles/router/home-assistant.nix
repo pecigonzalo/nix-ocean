@@ -96,6 +96,9 @@
         # Home Assistant runs its own zeroconf mDNS stack for discovery.
         # matter-server now lives in its own container (see matter.nix).
         networking.firewall.allowedTCPPorts = [
+          # Frontend; the module no longer derives this from the YAML config.
+          8123
+
           # Ports used by HomeKit Bridge
           21063
           21064
@@ -113,7 +116,6 @@
         services.home-assistant = {
           enable = config.router.services."home-assistant".enable;
           package = pkgs-unstable.home-assistant;
-          openFirewall = true;
           extraComponents = [
             # Default
             "default_config"
