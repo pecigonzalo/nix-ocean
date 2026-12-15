@@ -70,8 +70,10 @@
           "--flannel-iface=lan"
           "--tls-san=${config.networking.hostName}"
           "--tls-san=${config.networking.hostName}.local"
+          "--tls-san=${config.networking.hostName}.home"
           "--tls-san=${config.reefNode.lan.address}"
           "--tls-san=api.k3s.local"
+          "--tls-san=api.k3s.home"
         ]
         ++ (map (c: "--disable=${c}") config.reefNode.cluster.disableComponents)
       );
