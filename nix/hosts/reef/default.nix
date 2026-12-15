@@ -39,6 +39,10 @@
     tokenFile = config.age.secrets.k3s-token.path;
   };
 
+  # Replicated block storage for stateful workloads. The storage class is not
+  # the cluster default; workloads opt in with storageClassName = "longhorn".
+  reefNode.longhorn.enable = true;
+
   # A generation installed for the next boot only becomes permanent after
   # `nixos-boot-confirm`, so a node that boots but cannot be reached comes
   # back on the previous generation instead of being blessed. `task deploy`

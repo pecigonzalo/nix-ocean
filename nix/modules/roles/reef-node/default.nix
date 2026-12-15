@@ -7,6 +7,8 @@
   imports = [
     ./networking.nix
     ./k3s.nix
+    ./disko.nix
+    ./longhorn.nix
   ];
 
   options = {
